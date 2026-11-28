@@ -1,8 +1,10 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL("../dist/", import.meta.url));
+const projectRoot = fileURLToPath(new URL("../", import.meta.url));
+const root = resolve(projectRoot, "dist");
+const config = JSON.parse(await readFile(resolve(projectRoot, "site.config.json"), "utf8"));
 const landing = await readFile(resolve(root, "index.html"), "utf8");
 const guide = await readFile(resolve(root, "guide/index.html"), "utf8");
 const notFound = await readFile(resolve(root, "404.html"), "utf8");
@@ -26,16 +28,30 @@ for (const [label, html] of [["landing", landing], ["guide", guide], ["404", not
   if (leftover) failures.push(`${label}: jeton de compilation non remplacé (${leftover[0]})`);
 }
 
+const escapedVersion = config.appVersion.replaceAll(".", "\\.");
 requireIn(landing, "landing", /data-goatcounter-click="download-hero"/, "événement du CTA hero absent");
 requireIn(landing, "landing", /"@type": "FAQPage"/, "données structurées FAQ absentes");
-requireIn(landing, "landing", /"softwareVersion": "3\.3"/, "version 3.3 absente des métadonnées");
-requireIn(landing, "landing", /data-fallback-version="v3\.3"/, "version de secours 3.3 absente");
+requireIn(landing, "landing", new RegExp(`"softwareVersion": "${escapedVersion}"`), `version ${config.appVersion} absente des métadonnées`);
+requireIn(landing, "landing", new RegExp(`data-fallback-version="v${escapedVersion}"`), `version de secours ${config.appVersion} absente`);
 requireIn(landing, "landing", /contacts GitHub at launch/, "confidentialité du check de mise à jour absente");
+requireIn(landing, "landing", /class="language-toggle\b/, "sélecteur de langue absent");
 requireIn(guide, "guide", /id="shortcuts-search"/, "recherche des raccourcis absente");
 requireIn(guide, "guide", /<tbody id="shortcuts-body"[^>]*>\s*<tr/, "table des raccourcis non pré-rendue");
 requireIn(guide, "guide", /Automatic update/, "parcours de mise à jour automatique absent");
 requireIn(guide, "guide", /SHA256SUMS\.txt/, "lien de vérification SHA-256 absent");
+requireIn(guide, "guide", /class="language-toggle\b/, "sélecteur de langue absent");
 requireIn(notFound, "404", /<main\b/, "élément <main> absent");
+
+for (const [label, html] of [["landing", landing], ["guide", guide]]) {
+  for (const match of html.matchAll(/(?:src|data-(?:theme|language)-src-[a-z-]+)="(?:\.\.\/)?(assets\/screenshots\/[^"]+)"/g)) {
+    const target = resolve(root, match[1]);
+    try {
+      await access(target);
+    } catch {
+      failures.push(`${label}: capture introuvable dans dist/ (${match[1]})`);
+    }
+  }
+}
 
 // Les questions existent en double : dans l’accordéon et dans le JSON-LD.
 // Google sanctionne une FAQ structurée qui ne correspond pas à la page.

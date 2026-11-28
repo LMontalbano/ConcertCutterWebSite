@@ -1,8 +1,24 @@
 (() => {
   const root = document.documentElement;
   const themeButtons = [...document.querySelectorAll(".theme-toggle")];
+  const languageButtons = [...document.querySelectorAll(".language-toggle")];
   const themeImages = [...document.querySelectorAll("[data-theme-src-dark][data-theme-src-light]")];
   const systemTheme = window.matchMedia("(prefers-color-scheme: light)");
+
+  languageButtons.forEach((button) => {
+    const nextLanguage = root.lang === "fr" ? "en" : "fr";
+    const ariaLabel = nextLanguage === "en" ? "Switch to English" : "Passer en français";
+    button.setAttribute("aria-label", ariaLabel);
+    button.setAttribute("title", ariaLabel);
+    const code = button.querySelector(".language-toggle-code");
+    if (code) code.textContent = nextLanguage.toUpperCase();
+    const label = button.querySelector(".language-toggle-label");
+    if (label) label.textContent = nextLanguage === "en" ? "Switch to English" : "Passer en français";
+    button.addEventListener("click", () => {
+      try { localStorage.setItem("concertcutter-language", nextLanguage); } catch { /* Storage may be disabled. */ }
+      window.location.reload();
+    });
+  });
 
   function applyTheme(theme, { persist = false } = {}) {
     root.dataset.theme = theme;
@@ -167,5 +183,51 @@
         panel.hidden = !willOpen;
       });
     });
+  });
+
+  const shotDialog = document.getElementById("shot-dialog");
+  const shotDialogImage = shotDialog?.querySelector("[data-shot-image]");
+  const shotDialogCaption = document.getElementById("shot-dialog-caption");
+  const shotDialogClose = shotDialog?.querySelector("[data-shot-close]");
+  let activeShotButton = null;
+
+  function syncOpenShot() {
+    const thumbnail = activeShotButton?.querySelector("img");
+    if (!(thumbnail instanceof HTMLImageElement) || !(shotDialogImage instanceof HTMLImageElement)) return;
+    shotDialogImage.src = thumbnail.getAttribute("src") || thumbnail.currentSrc;
+    shotDialogImage.alt = thumbnail.alt;
+  }
+
+  document.querySelectorAll("[data-shot-open]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const thumbnail = button.querySelector("img");
+      if (!(thumbnail instanceof HTMLImageElement)) return;
+      if (!(shotDialog instanceof HTMLDialogElement) || typeof shotDialog.showModal !== "function") {
+        window.open(thumbnail.currentSrc || thumbnail.src, "_blank", "noopener,noreferrer");
+        return;
+      }
+      activeShotButton = button;
+      syncOpenShot();
+      const caption = button.closest("figure")?.querySelector("figcaption")?.textContent?.trim() || thumbnail.alt;
+      if (shotDialogCaption) shotDialogCaption.textContent = caption;
+      shotDialog.showModal();
+      document.body.style.overflow = "hidden";
+      shotDialogClose?.focus();
+    });
+  });
+
+  shotDialogClose?.addEventListener("click", () => shotDialog?.close());
+  shotDialog?.addEventListener("click", (event) => {
+    if (event.target === shotDialog) shotDialog.close();
+  });
+  const shotPlaceholder = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  shotDialog?.addEventListener("close", () => {
+    document.body.style.overflow = "";
+    activeShotButton?.focus();
+    activeShotButton = null;
+    if (shotDialogImage instanceof HTMLImageElement) shotDialogImage.setAttribute("src", shotPlaceholder);
+  });
+  window.addEventListener("concertcutter:themechange", () => {
+    if (shotDialog?.open) syncOpenShot();
   });
 })();

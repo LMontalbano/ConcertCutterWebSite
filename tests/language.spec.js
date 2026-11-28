@@ -9,9 +9,22 @@ for (const [locale, language] of [['fr-FR', 'fr'], ['fr-CA', 'fr'], ['en-US', 'e
       const fr = language === 'fr';
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await expect(page.locator('h1')).toContainText(fr ? 'Découpez vos concerts.' : 'Cut your concerts.');
-      await expect(page.locator('.release-file-size').first()).toHaveText(fr ? '28,1 Mo' : '28.1 MB');
+      await expect(page.locator('.release-file-size').first()).toHaveText(fr ? '26,9 Mo' : '26.9 MB');
       await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', fr ? 'fr_FR' : 'en_US');
       await expect(page.locator('.header-theme-toggle')).toHaveAttribute('aria-label', fr ? 'Activer le thème clair' : 'Switch to light theme');
+      await expect(page.locator('#versions h2')).toHaveText(fr
+        ? 'ConcertCutter 4.1.0 ajoute le fondu enchaîné au montage vidéo.'
+        : 'ConcertCutter 4.1.0 adds crossfades to video montage.');
+      await expect(page.locator('#versions details summary')).toHaveText(fr
+        ? 'Versions précédentes — de v3.2 à v1.0'
+        : 'Previous releases — v3.2 to v1.0');
+      await expect(page.locator('#versions img')).toHaveAttribute('src', new RegExp(
+        `concert-montage-${language}-dark\\.webp$`,
+      ));
+      await page.locator('.header-theme-toggle').click();
+      await expect(page.locator('#versions img')).toHaveAttribute('src', new RegExp(
+        `concert-montage-${language}-light\\.webp$`,
+      ));
 
       await page.goto('/ConcertCutterWebSite/guide/');
       await expect(page.locator('html')).toHaveAttribute('lang', language);
@@ -54,6 +67,9 @@ test.describe('English without JavaScript', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page.locator('main')).toBeVisible();
       await expect(page.locator('h1')).not.toContainText(/Découpez|téléchargement|n’existe/);
+      if (path === '/') {
+        await expect(page.locator('#versions img')).toHaveAttribute('src', /concert-montage-en-dark\.webp$/);
+      }
     }
   });
 });
@@ -78,9 +94,25 @@ for (const width of [320, 390, 768, 1280]) {
 
 test('formats successful release API responses in English', async ({ page }) => {
   await page.route('https://api.github.com/**', (route) => route.fulfill({ json: {
-    tag_name: 'v4.0', assets: [{ name: 'ConcertCutter.exe', size: 30 * 1024 * 1024 }],
+    tag_name: 'v4.1.0', assets: [{ name: 'ConcertCutter.exe', size: 30 * 1024 * 1024 }],
   } }));
   await page.goto('/');
-  await expect(page.locator('.release-version').first()).toHaveText('v4.0');
+  await expect(page.locator('.release-version').first()).toHaveText('v4.1.0');
   await expect(page.locator('.release-file-size').first()).toHaveText('30 MB');
+});
+
+test('manual language toggle switches between FR and EN and persists across routes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.route('https://api.github.com/**', (route) => route.abort());
+  await page.goto('/ConcertCutterWebSite/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.locator('.header-language-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.locator('h1')).toContainText('Découpez vos concerts.');
+  await expect(page.locator('#versions img')).toHaveAttribute('src', /concert-montage-fr-dark\.webp$/);
+  await page.goto('/ConcertCutterWebSite/guide/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await page.locator('.header-language-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page).toHaveTitle('User guide — ConcertCutter');
 });

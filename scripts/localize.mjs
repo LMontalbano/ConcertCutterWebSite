@@ -16,3 +16,4 @@ export function mapHtml(html, translate) {
     return part.replace(/\S[^]*\S|\S/g, (value) => translate(value));
   });
 }
+

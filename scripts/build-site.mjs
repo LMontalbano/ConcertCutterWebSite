@@ -26,7 +26,6 @@ await mkdir(dist, { recursive: true });
 for (const name of ["assets", "fonts", "js", "guide"]) {
   await cp(resolve(root, name), resolve(dist, name), { recursive: true });
 }
-
 for (const name of ["robots.txt", "sitemap.xml"]) {
   await cp(resolve(root, name), resolve(dist, name));
 }

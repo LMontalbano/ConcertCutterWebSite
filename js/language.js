@@ -1,10 +1,23 @@
 (() => {
-  // Respect the browser's preference order among supported languages.
-  // Unsupported or unavailable preferences fall back to English.
+  // Respect an explicit saved choice first, then the browser's preference order
+  // among supported languages. Unsupported preferences fall back to English.
+  let saved = null;
+  try { saved = localStorage.getItem('concertcutter-language'); } catch { /* Storage may be disabled. */ }
   const preferences = navigator.languages?.length ? navigator.languages : [navigator.language];
-  const language = preferences.map((locale) => String(locale || '').toLowerCase().split(/[-_]/)[0])
-    .find((locale) => locale === 'fr' || locale === 'en') || 'en';
+  const language = (saved === 'fr' || saved === 'en')
+    ? saved
+    : (preferences.map((locale) => String(locale || '').toLowerCase().split(/[-_]/)[0])
+      .find((locale) => locale === 'fr' || locale === 'en') || 'en');
   document.documentElement.lang = language;
+  const languageKey = language === 'fr' ? 'Fr' : 'En';
+  document.querySelectorAll('[data-language-src-fr-dark][data-language-src-fr-light][data-language-src-en-dark][data-language-src-en-light]').forEach((image) => {
+    const dark = image.dataset[`languageSrc${languageKey}Dark`];
+    const light = image.dataset[`languageSrc${languageKey}Light`];
+    if (!dark || !light) return;
+    image.dataset.themeSrcDark = dark;
+    image.dataset.themeSrcLight = light;
+    image.setAttribute('src', document.documentElement.dataset.theme === 'light' ? light : dark);
+  });
   const dictionary = document.getElementById('locale-fr');
   if (language === 'fr' && dictionary) {
     const messages = JSON.parse(dictionary.textContent);

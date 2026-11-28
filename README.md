@@ -14,28 +14,22 @@ Les pages restent lisibles sans JavaScript : la table des raccourcis est écrite
 
 ## Langues
 
-L’anglais est la langue par défaut, y compris sans JavaScript. Avec JavaScript, le site choisit la première langue prise en charge (`fr` ou `en`) dans les préférences du navigateur. Les variantes régionales, comme `fr-CA` et `en-GB`, sont reconnues. Si aucune préférence n’est prise en charge, le site reste en anglais.
+L’anglais est la langue par défaut, y compris sans JavaScript. Avec JavaScript, le site choisit la première langue prise en charge (`fr` ou `en`) dans les préférences du navigateur (variantes régionales comme `fr-CA` et `en-GB` reconnues), et un sélecteur `FR / EN` dans l’en-tête permet de basculer manuellement et de mémoriser son choix. Si aucune préférence n’est prise en charge, le site reste en anglais.
 
-Les trois pages, leurs métadonnées et leurs commandes suivent ce choix. Les captures de l’application conservent leur contenu original.
+Les trois pages, leurs métadonnées, leurs commandes et la capture de montage suivent ce choix.
 
 Les fichiers HTML sources restent en français. `locales/en.json` contient leur traduction anglaise ; ajouter ou mettre à jour l’entrée correspondante lors d’un changement de texte. La compilation échoue lorsqu’une traduction manque ou devient ambiguë. Elle produit du HTML anglais et embarque les textes français pour `js/language.js`, sans service de traduction externe ni redirection.
 
 ## Version affichée
 
-La dernière release stable renvoyée par l’API GitHub est la source de vérité à
-l’exécution : `js/github-release.js` actualise la version, la taille et le lien
-de téléchargement. `site.config.json` fournit uniquement les valeurs de secours
-rendues dans le HTML lorsque GitHub est indisponible ou que JavaScript est
-désactivé, ainsi que la version des métadonnées structurées statiques.
+La dernière release stable renvoyée par l’API GitHub est la source de vérité à l’exécution : `js/github-release.js` actualise la version, la taille et le lien de téléchargement. `site.config.json` fournit uniquement les valeurs de secours rendues dans le HTML lorsque GitHub est indisponible ou que JavaScript est désactivé, ainsi que la version des métadonnées structurées statiques.
 
-`npm run build` remplace les jetons `__APP_VERSION__` et `__DOWNLOAD_SIZE__` par
-ces valeurs de secours et échoue si l’un d’eux subsiste. À chaque release de
-ConcertCutter, mettre ce fichier à jour :
+`npm run build` remplace les jetons `__APP_VERSION__` et `__DOWNLOAD_SIZE__` par ces valeurs de secours et échoue si l’un d’eux subsiste. À chaque release de ConcertCutter, mettre ce fichier à jour :
 
 ```json
 {
-  "appVersion": "3.3",
-  "downloadSize": "28,1 Mo",
+  "appVersion": "4.1.0",
+  "downloadSize": "26,9 Mo",
   "basePath": "/ConcertCutterWebSite"
 }
 ```

@@ -39,48 +39,4 @@
     tab.addEventListener("keydown", (event) => { if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return; event.preventDefault(); let next = index; if (event.key === "ArrowLeft") next = (index - 1 + smartTabs.length) % smartTabs.length; if (event.key === "ArrowRight") next = (index + 1) % smartTabs.length; if (event.key === "Home") next = 0; if (event.key === "End") next = smartTabs.length - 1; selectSmartTab(smartTabs[next]); smartTabs[next].focus(); });
   });
 
-  const shotDialog = document.getElementById("shot-dialog");
-  const shotDialogImage = shotDialog?.querySelector("[data-shot-image]");
-  const shotDialogCaption = document.getElementById("shot-dialog-caption");
-  const shotDialogClose = shotDialog?.querySelector("[data-shot-close]");
-  let activeShotButton = null;
-
-  function syncOpenShot() {
-    const thumbnail = activeShotButton?.querySelector("img");
-    if (!(thumbnail instanceof HTMLImageElement) || !(shotDialogImage instanceof HTMLImageElement)) return;
-    shotDialogImage.src = thumbnail.getAttribute("src") || thumbnail.currentSrc;
-    shotDialogImage.alt = thumbnail.alt;
-  }
-
-  document.querySelectorAll("[data-shot-open]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const thumbnail = button.querySelector("img");
-      if (!(thumbnail instanceof HTMLImageElement)) return;
-      if (!(shotDialog instanceof HTMLDialogElement) || typeof shotDialog.showModal !== "function") {
-        window.open(thumbnail.currentSrc || thumbnail.src, "_blank", "noopener,noreferrer");
-        return;
-      }
-      activeShotButton = button;
-      syncOpenShot();
-      const caption = button.closest("figure")?.querySelector("figcaption")?.textContent?.trim() || thumbnail.alt;
-      if (shotDialogCaption) shotDialogCaption.textContent = caption;
-      shotDialog.showModal();
-      document.body.style.overflow = "hidden";
-      shotDialogClose?.focus();
-    });
-  });
-
-  shotDialogClose?.addEventListener("click", () => shotDialog?.close());
-  shotDialog?.addEventListener("click", (event) => {
-    if (event.target === shotDialog) shotDialog.close();
-  });
-  shotDialog?.addEventListener("close", () => {
-    document.body.style.overflow = "";
-    activeShotButton?.focus();
-    activeShotButton = null;
-    if (shotDialogImage instanceof HTMLImageElement) shotDialogImage.removeAttribute("src");
-  });
-  window.addEventListener("concertcutter:themechange", () => {
-    if (shotDialog?.open) syncOpenShot();
-  });
 })();

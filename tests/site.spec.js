@@ -40,6 +40,36 @@ test("les téléchargements gardent une URL stable sans API", async ({ page }) =
   }
 });
 
+test("les dernières releases sont datées et la capture suit le thème français", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("concertcutter-theme", "dark"));
+  await page.route("https://api.github.com/**", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator("#versions article")).toHaveCount(9);
+  await expect(page.locator("#versions article .font-mono")).toHaveText([
+    "v4.1.0", "v4.0.0", "v3.4", "v3.3", "v3.2", "v3.1", "v3.0", "v2.0", "v1.0",
+  ]);
+  await expect(page.locator('#versions time[datetime="2026-11-28"]')).toHaveCount(1);
+  await expect(page.locator('#versions time[datetime="2026-09-21"]')).toHaveCount(1);
+  await expect(page.locator('#versions time[datetime="2026-09-16"]')).toHaveCount(1);
+  await expect(page.locator('#versions time[datetime="2026-09-10"]')).toHaveCount(2);
+  await expect(page.locator('#versions time[datetime="2026-09-03"]')).toHaveCount(1);
+  await expect(page.locator('#versions time[datetime="2026-09-01"]')).toHaveCount(1);
+  await expect(page.locator('#versions time[datetime="2026-08-22"]')).toHaveCount(1);
+  await expect(page.locator('#versions time[datetime="2026-08-09"]')).toHaveCount(1);
+  const screenshot = page.locator("#versions img");
+  await expect(screenshot).toHaveAttribute("src", /concert-montage-fr-dark\.webp$/);
+  await expect(screenshot).toHaveAttribute("width", "1920");
+  await expect(screenshot).toHaveAttribute("height", "1080");
+  expect(await screenshot.evaluate((image) => image.complete
+    && image.naturalWidth === 1920 && image.naturalHeight === 1080)).toBe(true);
+  await page.locator(".header-theme-toggle").click();
+  await expect(screenshot).toHaveAttribute("src", /concert-montage-fr-light\.webp$/);
+  await page.getByRole("button", { name: "Agrandir la capture du montage vidéo" }).click();
+  const dialog = page.getByRole("dialog", { name: "Capture agrandie" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("[data-shot-image]")).toHaveAttribute("src", /concert-montage-fr-light\.webp$/);
+});
+
 test("FAQ et guide sont utilisables au clavier", async ({ page }) => {
   await page.goto("/");
   const faq = page.locator(".faq-trigger").first();
@@ -105,12 +135,12 @@ test("le thème choisi est mémorisé et synchronise les captures du guide", asy
   await page.goto("/guide/");
   const guideImage = page.locator("[data-theme-src-dark]").first();
   const cutImage = page.locator("#corriger [data-theme-src-dark]");
-  await expect(guideImage).toHaveAttribute("src", /concert-editor-dark\.png$/);
-  await expect(cutImage).toHaveAttribute("src", /concert-cut-dark\.png$/);
+  await expect(guideImage).toHaveAttribute("src", /concert-editor-dark\.webp$/);
+  await expect(cutImage).toHaveAttribute("src", /concert-cut-dark\.webp$/);
   await page.locator(".header-theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(guideImage).toHaveAttribute("src", /concert-editor-light\.png$/);
-  await expect(cutImage).toHaveAttribute("src", /concert-cut-light\.png$/);
+  await expect(guideImage).toHaveAttribute("src", /concert-editor-light\.webp$/);
+  await expect(cutImage).toHaveAttribute("src", /concert-cut-light\.webp$/);
 });
 
 test("les captures du guide s’agrandissent au clavier", async ({ page }) => {
@@ -122,7 +152,7 @@ test("les captures du guide s’agrandissent au clavier", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Capture agrandie" });
   await expect(dialog).toBeVisible();
   const dialogImage = dialog.locator("[data-shot-image]");
-  await expect(dialogImage).toHaveAttribute("src", /concert-editor-dark\.png$/);
+  await expect(dialogImage).toHaveAttribute("src", /concert-editor-dark\.webp$/);
   const imageLayout = await dialogImage.evaluate((image) => {
     const frame = image.parentElement;
     if (!frame) return null;
